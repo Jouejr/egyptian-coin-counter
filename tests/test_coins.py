@@ -4,7 +4,7 @@ import pytest
 
 from coins.classify import classify, is_bimetal, metal_labels, scale_from_bimetal
 from coins.count import count
-from coins.detect import find_card, find_coins, refine_radius
+from coins.detect import colour_gradients, find_card, find_coins, fit_circle, outline_radius
 from coins.spec import COINS
 from evaluate import match
 from make_photos import make_photo
@@ -52,12 +52,25 @@ def test_scale_from_bimetal_uses_25mm():
     assert scale_from_bimetal(circles, [(True, True)]) is None
 
 
-def test_refine_radius_is_subpixel():
+def test_radius_is_subpixel():
     img = ring_image(r=60.3)
-    g = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY).astype(np.float32)
-    grad = cv2.magnitude(cv2.Sobel(g, cv2.CV_32F, 1, 0), cv2.Sobel(g, cv2.CV_32F, 0, 1))
-    r, support = refine_radius(grad, 100.0, 100.0, 55.0)
-    assert abs(r - 60.3) < 0.6 and support > 0.8
+    grad = colour_gradients(img)
+    r = outline_radius(grad, 100.0, 100.0, 55.0)
+    cx, cy, r, support = fit_circle(grad, 101.0, 99.0, r)
+    assert abs(r - 60.3) < 0.5 and abs(cx - 100) < 0.5 and support > 0.8
+
+
+def test_radius_ignores_wood_grain():
+    # strong dark stripes on the table, like the wood in real photos, must not pull the
+    # measured outline outwards
+    img = np.full((240, 240, 3), (40, 90, 160), np.uint8)
+    for y in range(0, 240, 9):
+        cv2.line(img, (0, y), (239, y + 15), (15, 40, 80), 2)
+    cv2.circle(img, (120, 120), 60, (90, 160, 200), -1, cv2.LINE_AA)
+    grad = colour_gradients(img)
+    r = outline_radius(grad, 120.0, 120.0, 57.0)
+    _, _, r, _ = fit_circle(grad, 120.0, 120.0, r)
+    assert abs(r - 60.0) < 1.0
 
 
 def test_finds_card_and_scale():
