@@ -1,0 +1,14 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+venv/
+output/
+synthetic/
+real/
+my_coins/
+*.jpg
+*.jpeg
+*.png
+.DS_Store
+.env
