@@ -1,6 +1,42 @@
 # Results
 
-## Test data
+## 1. My own photos
+
+10 phone photos of coins on a wooden desk at home, taken by hand (so slightly tilted), with and without a card. 26 coins in total: 18 × 1 EGP (Tutankhamun and commemorative designs) and 8 × the current 50 pt (Nefertiti, 23 mm). The true totals were read from the photos by eye (every coin is clearly visible).
+
+| Photo | True total | Counted | Coins found | Scale from |
+|---|---|---|---|---|
+| 1 | 1.50 | 1.50 | 2 / 2 | pound coin (card missed) |
+| 2 | 2.50 | 2.50 | 3 / 3 | pound coin |
+| 3 | 3.50 | 3.50 | 4 / 4 | pound coin |
+| 4 | 2.50 | 2.50 | 3 / 3 | pound coin (card missed) |
+| 5 | 1.50 | 1.50 | 2 / 2 | pound coin |
+| 6 | 3.50 | 3.50 | 4 / 4 | pound coin (card found but rejected) |
+| 7 | 1.00 | 1.00 | 1 / 1 | pound coin (card missed) |
+| 8 | 1.50 | 1.50 | 2 / 2 | pound coin (card missed) |
+| 9 | 2.00 | 2.00 | 2 / 2 | **card** |
+| 10 | 2.50 | 2.50 | 3 / 3 | **card** |
+
+**Totals exactly right in 10 / 10 photos. All 26 coins found, no false coins.** All 18 pound coins were named correctly. The 50 pt coin was named "50 pt" in 6 photos and "50 pt (2005)" in 2; both are worth 0.50 EGP, so the totals were not affected.
+
+### What the real photos showed
+
+The first run on these photos (with the code that scored 60/60 on synthetic photos) got only 8 of 10 totals right, and it exposed three problems that the synthetic photos had hidden:
+
+| Problem | What happened | Fix |
+|---|---|---|
+| **Wood grain** | The old size step took the outermost strong edge on each ray. Real wood grain has strong edges everywhere, so circles were drawn too big, and in two photos a gold 50 pt coin was read as two-metal or as 25 pt. | Only edge strength **across** the circle counts, and the **median over 90 rays** is taken at each radius. A coin's outline is strong on every ray; grain is strong on only some. Then a least-squares circle with outlier rejection. |
+| **Lost coins after calibration** | Once a scale was taken from a pound coin, coins were searched again in an 18–28 mm window. Tilt changes apparent size by up to ~18 % across a photo, so a coin fell outside the window and disappeared. | The second search uses a wider 15–32 mm window. |
+| **Phone tilt** | Near coins look bigger. The same bright Tutankhamun pound measured 25–30 mm in different photos when nothing corrected the tilt. | If a card is found, the homography that turns it back into an exact rectangle is applied to the whole photo, which undoes the tilt for every coin on the table. If that corrected view finds fewer coins than calibrating from the coins alone, the card is not trusted. |
+
+After the fixes, all 10 totals were right.
+
+### Honest limits seen here
+
+- **The card was usable in only 2 of the 7 photos that had one.** It was missed because of glare on a white card, a black card whose edges merge with dark wood grain, and a coin touching the card. In one photo a card outline was found but was wrong, and the safety check rejected it.
+- **Sizes are not reliable without the card.** The totals came out right because the value is decided by the colour check: two metals means 1 EGP, gold means 50 pt, silver means 25 pt. Size only separates the two 50 pt versions, which are worth the same. With these photos, the new 2026 21 mm brass pound could **not** be told from a 23 mm 50 pt, so it is not supported.
+
+## 2. Synthetic photos with known answers
 
 `make_photos.py` renders overhead photos with a known answer for every coin: position, size and denomination.
 
@@ -10,53 +46,36 @@
 - **Reference card:** an ID-1 card at a random angle in 3 of every 4 photos, in one of four colours, with printed lines.
 - **Light and camera:** a warm, neutral or cool colour cast, uneven brightness, slight blur, sensor noise and JPEG compression.
 
-Three separate sets were used, so the final numbers are not tuned to the photos they are measured on:
+The generator does **not** model camera tilt or strong wood grain, which is why the real photos found problems it missed.
 
-1. **Development set** (seeds 0–39, 40 photos): all thresholds were tuned here.
-2. **First test set** (seeds 1000–1059): run once. It gave 58/60 exact totals and showed two kinds of mistake (below), which were then fixed.
-3. **Final test set** (seeds 2000–2059, 60 photos, 595 coins): generated after the last change and run once. **These are the numbers reported.**
+To keep the numbers honest, each test set was run only once before being retired. Seeds 0–39 were used for development. Test sets 1000, 2000, 3000 and 4000 were each run once; each run either confirmed the code or revealed a bug that was then fixed. The numbers below come from a **new set (seeds 5000–5059, 60 photos, 524 coins)**, made after the last code change and run once.
 
 ```bash
-python make_photos.py -o test --seed 2000 -n 60
+python make_photos.py -o test --seed 5000 -n 60
 python evaluate.py test/
 ```
 
-## Main table (final test set)
-
 | Setting | Precision | Recall | Median diameter error (mm) | Median scale error | Denomination correct | Exact total | Mean total error (EGP) |
 |---|---|---|---|---|---|---|---|
-| Full pipeline | 100.0% | 100.0% | 0.06 | 0.34% | 100.0% | 60/60 | 0.00 |
-| No radius refinement | 100.0% | 100.0% | 0.53 | 0.46% | 97.1% | 57/60 | 0.06 |
-| No colour check | 99.8% | 100.0% | 0.06 | 0.34% | 84.0% | 26/60 | 0.51 |
-| No card (self-calibrating) | 100.0% | 100.0% | 0.06 | 0.19% | 100.0% | 60/60 | 0.00 |
+| Full pipeline | 99.6% | 100.0% | 0.07 | 0.31% | 99.8% | 59/60 | 0.01 |
+| No radius refinement | 99.6% | 100.0% | 0.53 | 0.51% | 90.6% | 43/60 | 0.28 |
+| No colour check | 96.3% | 100.0% | 0.08 | 0.34% | 86.8% | 26/60 | 0.52 |
+| No card (self-calibrating) | 99.6% | 100.0% | 0.04 | 0.12% | 99.4% | 57/60 | 0.03 |
 
-All 595 coins were found and named correctly: 171 × 1 EGP, 190 × 25 pt, 213 × 50 pt and 21 × 50 pt (2005).
+The only naming mistake was one old 50 pt (2005) read as the current 50 pt. Both are worth 0.50 EGP. The one photo with a wrong total had two false coins.
 
-## What each part is worth
+Scale source (full pipeline): card 37, two-metal pound coin 20, size-ratio search 3. The card was found in 37 of the 45 photos that had one, with no false cards.
 
-- **Colour check (the stretch goal):** the largest effect. Without it, a 25 mm coin is always called a pound, so every old 50 pt coin is wrong. Exact totals drop from 60 to 26 of 60. With size alone there is also no two-metal coin to calibrate from, so photos without a card fall back to the weaker size-ratio search.
-- **Radius refinement:** cuts the size error about 9×, from 0.53 to 0.06 mm, and lifts exact totals from 57 to 60. The coins differ by 2 mm and the raw Hough radius is usually within about 0.6 mm, so refinement is what turns "usually right" into "right".
-- **The card:** on these photos the coins calibrate themselves as well as the card does. A two-metal pound appears in most photos, and its 25 mm diameter fixes the scale. The card still matters when no pound is in the photo: then only the size-ratio search is left, which an unusual mix of coins can fool.
+### What each part is worth
 
-## Scale source used (full pipeline, final test set)
+- **Colour check (the stretch goal):** the largest effect, on both data sets. Without it, a 25 mm coin is always called a pound, so every old 50 pt is wrong, and photos without a card lose the two-metal coin they calibrate from. Exact totals drop from 59 to 26 of 60.
+- **Radius refinement:** cuts the size error 7×, from 0.53 to 0.07 mm, and lifts exact totals from 43 to 59. On the real photos the new median-over-rays version was what fixed the wood-grain mistakes.
+- **The card:** on synthetic photos the coins calibrate themselves about as well as the card does. On real, tilted photos the card is the only thing that can correct the tilt, so the card detector is the part most worth improving next.
 
-| Source | Photos |
-|---|---|
-| Reference card | 39 |
-| Two-metal pound coin | 20 |
-| Size-ratio search | 1 |
+### Earlier mistakes found on retired test sets
 
-The card was found in 39 of the 45 photos that had one, with no false cards. The 6 misses were mostly low-contrast pairs: a white card on light-grey paper, two cream cards on peach paper, a blue card and a black card on navy cloth, and an orange card on wood. All 6 photos were then calibrated from the coins and still gave the exact total. **Tip:** use a card that stands out from the table.
-
-## Mistakes found on the first test set, and the fixes
-
-| Mistake | Cause | Fix |
-|---|---|---|
-| 4 × 50 pt read as 50 pt (2005), all in one photo | the scale came from one pound coin that was measured slightly small, so every coin in the photo looked 7 % too big | the scale from a pound coin is now only a starting point: a search within ±12 % lets every coin in the photo vote |
-| 2 × 1 EGP read as 25 pt | the outline was measured at the inner edge of the rim (21.7 mm), and a size error of 3 mm outweighed one colour mismatch | a colour mismatch now costs 4 (more than the 2 mm between sizes), so a clearly two-metal coin is not overruled by size |
-
-After the fixes, the first test set also scores 60/60 exact totals.
-
-## My own photos
-
-*To be added: coins on a desk at home, with and without my student ID card as the reference.*
+| Test set | Mistake | Cause | Fix |
+|---|---|---|---|
+| 1000 | 4 × 50 pt read as 50 pt (2005) in one photo | the scale came from one pound coin that was measured slightly small | the pound's scale is only a starting point; a ±12 % search lets every coin vote |
+| 1000 | 2 × 1 EGP read as 25 pt | the rim's inner edge was taken as the outline, and size outweighed one colour mismatch | a colour mismatch now costs 4, more than the 2 mm between sizes |
+| 3000 | 26 × 1 EGP read as 50 pt | after the wood-grain fix, Hough sometimes locked onto a pound's brass centre and the outline further out was too weak to be accepted | a second circle further out is accepted when the disc is brass and the band around it is grey nickel |

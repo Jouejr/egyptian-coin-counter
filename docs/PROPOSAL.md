@@ -19,15 +19,15 @@ Count and classify scattered Egyptian coins from a single overhead photo, by siz
 
 ## 4. Difficulty
 Tier 1, solo, about 2 weeks.
-- **Done already:** the full pipeline, card calibration, self-calibration, the colour check, evaluation and tests.
-- **Week 1:** photograph real coins in several settings, label them by hand, and measure on them.
-- **Week 2:** fix what the real photos expose (worn coins, glare), then write the report and the demo.
+- **Done already:** the full pipeline, card calibration with tilt correction, self-calibration, the colour check, evaluation, tests, and a first set of 10 real photos (10/10 totals right).
+- **Week 1:** make the card detector robust to glare and dark backgrounds, and shoot more real photos (other tables, more coin types).
+- **Week 2:** report and live demo.
 
 ## 5. Best as
 A short, well-measured Tier 1 project. It is quick to demo live: drop coins on a table, take a photo, read the total.
 
 ## 6. Stretch goal
-A colour/texture check to tell apart similarly sized denominations. **Done:** a gold/silver check in CIE Lab separates the 25 mm 1-pound coin (gold centre, silver ring) from the 25 mm 2005 50-piastre coin (all gold). Each coin's centre is compared with its own ring, and the coins are compared with each other, so the room light's colour cancels out. On the final test set it raises the share of exactly right totals from 26/60 to 60/60.
+A colour/texture check to tell apart similarly sized denominations. **Done:** a gold/silver check in CIE Lab separates the 25 mm 1-pound coin (gold centre, silver ring) from the 25 mm 2005 50-piastre coin (all gold). Each coin's centre is compared with its own ring, and the coins are compared with each other, so the room light's colour cancels out. On synthetic test photos it raises exactly right totals from 26/60 to 59/60, and it is what made all 10 of my own (tilted) photos come out right.
 
 ## Evaluation
 - Detection precision and recall.
