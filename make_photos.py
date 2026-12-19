@@ -150,8 +150,9 @@ def make_photo(seed, with_card=True, n_range=(4, 15), allow_touch=True, old50=Tr
         # soft shadow opposite the light
         sh = cv2.GaussianBlur(alpha, (0, 0), r * 0.08)
         sx, sy = int(-light[0] * r * 0.08), int(-light[1] * r * 0.08)
-        ys, xs = slice(y0 + sy, y0 + sy + s), slice(x0 + sx, x0 + sx + s)
-        img[ys, xs] *= (1 - 0.45 * sh)[..., None]
+        ya, xa = max(0, y0 + sy), max(0, x0 + sx)          # clip the shadow at the photo edge
+        yb, xb = min(H, y0 + sy + s), min(W, x0 + sx + s)
+        img[ya:yb, xa:xb] *= (1 - 0.45 * sh[ya - (y0 + sy):yb - (y0 + sy), xa - (x0 + sx):xb - (x0 + sx)])[..., None]
         reg = img[y0:y0 + s, x0:x0 + s]
         reg[:] = reg * (1 - alpha[..., None]) + patch * alpha[..., None]
         truth.append((float(x), float(y), float(r), coin.name))
